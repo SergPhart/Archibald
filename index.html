@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Замок Арчибальда · Три галереи</title>
+<link rel="stylesheet" href="style.css?v=11">
+</head>
+<body>
+<main id="stage">
+<canvas width="1600" height="900" id="game" aria-label="Замок Арчибальда. Перепрыгни разрывы и поднимись на канатах к двери на третьем этаже."></canvas>
+<div id="tools" hidden>
+<button id="sound" title="Звук (M)" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8q3 4 0 8m3-11q6 7 0 14"/></svg></button>
+<button id="full" title="Полный экран (F)" aria-label="Полный экран"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+<button id="pause" title="Пауза и настройки (Esc)" aria-label="Пауза и настройки"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3.6"/></svg></button>
+</div>
+<section class="veil" id="loading"><div class="paper"><small>Три галереи</small><h1>Замок Арчибальда</h1><p id="status">Зажигаем фонари…</p></div></section>
+<section class="veil" id="panel" hidden>
+<div class="paper" role="dialog" aria-modal="true" aria-labelledby="headline">
+<small>Замок Арчибальда &nbsp; ◆ &nbsp; Три галереи</small>
+<h1 id="headline">Пауза</h1>
+<p id="message">Найди дверь с короной на третьем этаже.</p>
+<div id="settings">
+<label>Масштаб Марии <input type="range" min="45" max="90" value="50" step="5" id="zoom"><output id="size">50%</output></label>
+<label>Разворот шагом <input type="range" min="12" max="60" value="30" step="1" id="turnWalk"><output id="turnWalkOut">30 FPS</output></label>
+<label>Разворот на бегу <input type="range" min="12" max="60" value="40" step="1" id="turnRun"><output id="turnRunOut">40 FPS</output></label>
+<div class="checks"><label><input type="checkbox" id="hints" checked> Подсказки</label><label><input type="checkbox" id="audio" checked> Звуки</label></div>
+<div class="keys">
+<div>← → &nbsp; / &nbsp; A D</div><span>Ходьба</span>
+<div>Shift + ← →</div><span>Бег</span>
+<div>Пробел</div><span>Прыжок с места, с шага или с разбега</span>
+<div>↑ ↓ &nbsp; / &nbsp; W S</div><span>Взяться за канат, подниматься и спускаться</span>
+<div>R &nbsp; / &nbsp; F</div><span>Вернуться к опоре / на весь экран</span>
+<div>H &nbsp; / &nbsp; M</div><span>Подсказки / звук</span>
+<div>F2</div><span>Кадр и последний разворот</span>
+</div>
+<details class="note"><summary id="quality"></summary><div id="sheets"></div></details>
+</div>
+<div class="actions"><button id="resume">Продолжить</button><button id="restart">С начала</button></div>
+</div>
+</section>
+</main>
+<script src="atlas.js?v=11"></script>
+<script src="physics.js?v=11"></script>
+<script src="scene.js?v=11"></script>
+<script src="game.js?v=11"></script>
+</body></html>
