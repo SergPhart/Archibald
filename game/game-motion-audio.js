@@ -82,7 +82,7 @@ async function create(ac,output){
   if(ac.currentTime>=lastDrip){lastDrip=ac.currentTime+13+Math.random()*9;play('drip',.014,cam+640,cam)}
   prior={...d,ledge:d.ledge?{...d.ledge}:null};
  }
- return {catUpdate,dungeonUpdate,stop:()=>{stopCrate();cat=null;prior=null},status:()=>({loaded:Object.keys(B),events:[...events],catBudget,crate:!!crate})};
+ return {catUpdate,catLanding:(x,cam)=>play('catwalk'+(catSerial++%4),.11,x,cam,.92),dungeonUpdate,stop:()=>{stopCrate();cat=null;prior=null},status:()=>({loaded:Object.keys(B),events:[...events],catBudget,crate:!!crate})};
 }
 window.GameMotionAudio={create};
 })();

@@ -57,9 +57,10 @@ function update(){
  // Every room uses the same Maria/Archie steps, fall-to-stone contact, backpack cloth, and occasional meow.
  motion.dungeonUpdate(normalize(s));
  if(level===5){
-  if(s.object==='rolling'&&p.object!=='rolling')one('glassTouch',.11,s.objX,cam);
-  loop('bottle_roll','glassRoll',s.object==='rolling'&&Math.abs(s.objVX)>.5,.055,s.objX,cam);
-  if(s.object==='plate'&&p.object!=='plate'){one('glassTouch',.19,s.objX,cam);one('button',.14,c.PLATE,cam)}
+  if(s.dishes&&p.dishes){for(let i=0;i<s.dishes.length;i++){const a=s.dishes[i],b=p.dishes[i];if(a.phase==='fall'&&b.phase==='upright')one('glassTouch',.10,a.x,cam,1.05+i*.13);if(a.hit>b.hit)one('glassTouch',a.id==='bottle'?.23:.17,a.x,cam,a.id==='bottle'?.85:1.15+i*.08)}}
+  if(s.ringPhase==='pull'&&p.ringPhase!=='pull')one('leverGrip',.13,c.RING?.x??catX,cam);
+  loop('ring_chain','ghostChain',s.ringPhase==='pull'&&s.ringPull<.998,.105,c.RING?.x??catX,cam);
+  if(s.furnitureLand>p.furnitureLand)motion.catLanding(catX,cam);
   gate(s,p,'gate',c.GATE,cam,'grate');
   if(rise(s,p,'crossed'))one('button',.10,c.GAP_L,cam);
   gate(s,p,'bridge',((c.GAP_L||0)+(c.GAP_R||0))/2,cam,'bridge')
