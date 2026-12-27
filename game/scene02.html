@@ -61,7 +61,8 @@ if(d.id==='student'){
 }
 let ack=pick('inga_ask_ack','iack'),answer=pick('inga_answer','ianswer'),idle=pick('inga_pointer_idle','iidle');
 if(q<1.2)return [idle,0,false];if(q<2){let last=manifest[ack].frames.length-1;let frame=(q-1.2)/.8*last*.45;return [ack,0,false,{frame:Math.round(frame)}]}if(q<5)return [ack,0,false,{frame:Math.round((manifest[ack].frames.length-1)*(.45+.07*Math.sin((q-2)*1.6)))}];if(q<9){let last=manifest[answer].frames.length-1;let frame=answer==='inga_answer'?last*(.11+.89*(q-5)/4):last*(q-5)/4;return [answer,0,false,{frame:Math.round(frame)}]}if(q<11)return [answer,duration(answer)-.01,false];return[idle,0,false];}
-function npcVisual(d,t){const xx=clamp(d.start+Math.max(0,t-d.wait)*d.speed,d.start,d.goal),arr=t-d.arrival; if(t<d.wait||xx<-125)return;if(arr<0){shadow(xx,d.y,d.id==='couple'?62:35);sprite(d.walk,xx,d.y,t-d.wait);return}
+function audioPose(d,k,x,tt,loop,opts={}){const m=manifest[k];if(!m)return;const n=m.frames.length;const f=opts.frame===undefined?(loop?Math.floor(Math.max(0,tt)*m.fps)%n:clamp(Math.floor(tt*m.fps),0,n-1)):clamp(opts.frame,0,n-1);window.Scene02Audio?.npc(d.id,k,x,f,n,loop,opts.photoToken??null,opts.coupleBeat??null,opts.coupleToken??null,!!opts.flip)}
+function npcVisual(d,t){const xx=clamp(d.start+Math.max(0,t-d.wait)*d.speed,d.start,d.goal),arr=t-d.arrival; if(t<d.wait||xx<-125)return;if(arr<0){shadow(xx,d.y,d.id==='couple'?62:35);audioPose(d,d.walk,xx,t-d.wait,true);sprite(d.walk,xx,d.y,t-d.wait);return}
 let k,tt=0,loop=false,options={};const stage=qFrame(d);if(stage){[k,tt,loop,options={}]=stage}
 else {let stop=pick(d.stop),sd=duration(stop),turn=pick(d.transition),td=duration(turn);if(arr<sd&&stop){k=stop;tt=arr;}
 else if(turn&&arr<sd+td){k=turn;tt=arr-sd;}
@@ -77,17 +78,25 @@ case 'selfie':{
   let lower='selfie_idle_photo2',last=manifest[lower].frames.length-1,mid=Math.round(last*.48),raise=(last-mid)/manifest[lower].fps,down=mid/manifest[lower].fps;
   if(age<7)raise=0;
   if(slot>=0&&slot<raise){k=lower;options={frame:Math.min(last,mid+Math.floor(slot*manifest[lower].fps))};}
-  else if(slot>=raise&&slot<raise+pd){k=photo;tt=slot-raise;loop=false;state.selfies=Math.max(state.selfies,Math.floor(age/48)*3+shot);}
+  else if(slot>=raise&&slot<raise+pd){k=photo;tt=slot-raise;loop=false;options.photoToken=Math.floor(age/48)*3+shot;state.selfies=Math.max(state.selfies,options.photoToken);}
   else if(slot>=raise+pd&&slot<raise+pd+down){k=lower;options={frame:Math.min(mid,Math.floor((slot-raise-pd)*manifest[lower].fps))};}
   else {k=lower;options={frame:mid};}
- } else if(slot>=0&&slot<pd){k=photo;tt=slot;loop=false;state.selfies=Math.max(state.selfies,Math.floor(age/48)*3+shot);}
+ } else if(slot>=0&&slot<pd){k=photo;tt=slot;loop=false;options.photoToken=Math.floor(age/48)*3+shot;state.selfies=Math.max(state.selfies,options.photoToken);}
  else {k=pick('fstop');options={frame:manifest.fstop?.frames.length-1};}
  break}
 case 'umbrella':k=pick('umbrella_idle','ustop');if(k==='umbrella_idle'){tt=cycle;loop=true}else options={frame:manifest.ustop?.frames.length-1};break;
 case 'grandpa':k=pick('grandpa_idle','gstop','gwalk');if(k==='grandpa_idle'){tt=cycle;loop=true}else options={frame:Math.min(1,manifest[k]?.frames.length-1)};break;
-case 'couple':if(cycle<7){k=pick('couple_idle','pidle');tt=cycle;}else if(cycle>=15&&cycle<20){k=pick('pgesture');tt=cycle-15}else{k=pick('pstop');options={frame:manifest.pstop?.frames.length-1}}break;
+case 'couple':{
+ // The old idle finishes with both facing the back wall. Use only its actual partner gesture.
+ // Both remain mirrored toward Inga after arrival, not while walking right.
+ options={flip:true};
+ if(cycle<7){k=pick('pgesture');tt=cycle;}
+ else if(cycle>=15&&cycle<20.1){k=pick('pidle');const f=clamp(Math.round((cycle-15)*manifest[k].fps),0,65);const frame=f<=32?f:65-f;options.frame=frame;options.coupleBeat=f;options.coupleToken=Math.floor((age+d.phase)/31);}
+ else{k=pick('pstop');options.frame=manifest.pstop?.frames.length-1}
+ break;}
+
 }}}
-shadow(xx,d.y,d.id==='couple'?65:36);sprite(k||d.walk,xx,d.y,tt,loop,options)
+shadow(xx,d.y,d.id==='couple'?65:36);audioPose(d,k||d.walk,xx,tt,loop,options);sprite(k||d.walk,xx,d.y,tt,loop,options)
 }
 function update(dt){const s=state;s.t+=dt;
  if(s.qaStart===null&&s.t>=s.nextQA&&defs.every(d=>s.t>=d.arrival+duration(d.stop)+duration(d.transition))){s.qaStart=s.t;s.qaCount++;s.qaEvents.push('start');}
@@ -189,6 +198,6 @@ const TEST=new URLSearchParams(location.search).has('autotest');
 function tick(sec){for(let i=0;i<Math.ceil(sec*60);i++){update(1/60);if(i%30===0)render();}}
 async function start(){await Promise.all([MariaTerrainMotion.load(),archi.load(image)]);await Promise.all(Object.entries(hqAction).map(async([k,v])=>{hqImages[k]=await image(v.src)}));let ps=Object.entries(manifest).map(async([k,v])=>{loaded[k]=await image(v.src)});[bg,fg,trapFrameImage,trapLidImage,trapClosedImage,swordImage]=await Promise.all([image('scene02-assets/castle2-panorama-clean-interactives.png'),image(base+'castle2-panorama-vases.png'),image('scene02-assets/trap-frame.png'),image('scene02-assets/trap-lid.png'),image('scene02-assets/trap-closed-original.png'),image('scene02-assets/knight-sword.png'),...ps]);render();document.querySelector('#loading').hidden=true;
  if(new URLSearchParams(location.search).has('snapshot')){tick(32);if(new URLSearchParams(location.search).get('snapshot')==='touch'){state.x=1823;state.cam=892;state.phase='touch';state.y=TRAP_ROOT;state.act=19/12;}else if(['hatch','fall'].includes(new URLSearchParams(location.search).get('snapshot'))){state.x=1823;state.cam=892;state.phase='fall';state.y=TRAP_ROOT;let at=new URLSearchParams(location.search).get('at');state.act=at===null?.58:clamp(Number(at)||0,0,TRAP_FALL_SEC);}else {state.x=1150;state.cam=560;}render();return;} if(TEST){tick(149);let qa=state.qaCount,actors=defs.map(d=>({id:d.id,arrived:state.t>=d.arrival}));keys.add('arrowright');keys.add('shift');while(state.x<1815&&state.phase==='play')tick(1/60);keys.clear();tick(.5);let near=Math.abs(state.x-sword.x)<110;keys.add('e');tick(.05);keys.clear();tick(6.5);document.body.dataset.test=JSON.stringify({actors,qa,events:state.qaEvents,near,phase:state.phase,glint:state.glintCount,selfies:state.selfies,loaded:Object.values(loaded).filter(Boolean).length,expected:Object.keys(manifest).length});render();return;}
- let prev=performance.now();function loop(now){let dt=Math.max(0,Math.min(.05,(now-prev)/1000));prev=now;update(dt);render();if(state.phase==="done"&&window.dungeonBegin?.(cv,state.x-state.cam,state.cam))return;requestAnimationFrame(loop)}requestAnimationFrame(loop);}
+ let prev=performance.now();function loop(now){let dt=Math.max(0,Math.min(.05,(now-prev)/1000));prev=now;if(window.Scene02Audio?.paused()){requestAnimationFrame(loop);return;}update(dt);render();if(state.phase==="done"&&window.dungeonBegin?.(cv,state.x-state.cam,state.cam))return;requestAnimationFrame(loop)}requestAnimationFrame(loop);}
 window.scene02Debug={state,defs,update,render,pick,player,archi,keys,hatchGeometry,fallPoseAt,trap:HATCH,swordAngle,get interactives(){return {background:!!bg,trapFrame:!!trapFrameImage,trapLid:!!trapLidImage,trapTexture:!!trapClosedImage,sword:!!swordImage}}};start();
-</script></body></html>
+</script><script src="bridge-audio-pilot-data.js"></script><script src="scene02-audio-data.js"></script><script src="dungeon-music-data.js"></script><script src="dungeon-music.js"></script><script src="dungeon-sfx-data.js"></script><script src="audio-session.js"></script><script src="game-motion-audio.js"></script><script src="scene02-audio-pilot.js"></script></body></html>

@@ -32,7 +32,7 @@ function schedule(id){const item=queued.get(id);if(!item||paused)return;item.nat
 window.requestAnimationFrame=cb=>{const id=++sequence;queued.set(id,{cb,native:null});schedule(id);return id};
 window.cancelAnimationFrame=id=>{const item=queued.get(id);if(item?.native!=null)nativeCancel(item.native);queued.delete(id)};
 const names=['Мост и ворота','Галерея замка','Падение в подземелье','Подземелье: обучение','Комната механизмов','Проклятая галерея','Зал часовых механизмов','Зал лунных зеркал','Зал противовесов'];
-const current=()=>Number(document.body?.dataset.activeScene||location.pathname.match(/scene(\d\d)\.html$/i)?.[1]||0);
+const current=()=>Number(document.body?.dataset.activeScene||location.pathname.match(/scene(\d\d)(?:-audio)?\.html$/i)?.[1]||0);
 const url=i=>'scene'+String(i).padStart(2,'0')+'.html'+({3:'?from=trap',4:'?from=fall',5:'?from=dungeon',6:'?from=mechanism',7:'?from=gallery',8:'?from=clockwork',9:'?from=mirrors'}[i]||'');
 let overlay,button,previousFocus;
 function build(){
