@@ -3,7 +3,7 @@
    The caller owns world collisions and the level's puzzle permissions. */
 (()=>{
 "use strict";
-const HEIGHT=145,CAT_HEIGHT=31,RETURN_RATE=1.12,clips={},clamp=(v,a,b)=>Math.max(a,Math.min(v,b)),lerp=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t);
+const HEIGHT=145,CAT_HEIGHT=31,RETURN_RATE=1.38,clips={},clamp=(v,a,b)=>Math.max(a,Math.min(v,b)),lerp=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t);
 let promise;
 const duration=(n,fallback=0)=>clips[n]?clips[n].frames.length/clips[n].fps:fallback;
 function load(loadImage=url=>{const i=new Image();i.src=url;return i.decode().then(()=>i)}){
@@ -65,7 +65,7 @@ function step(r,dt,o){
   return;
  }
  if(phase==="return_remove"){
-  r.entryStage="wait";catStep(0);k.x=r.stageX;k.y=floor;k.dir=face;
+  r.entryStage="wait";catStep(0);k.still=0;k.x=r.stageX;k.y=floor;k.dir=face; // keep Archie poised to enter; no pointless sit/rise during active hand-off
   if(phaseT*RETURN_RATE>=removeDuration)setPhase("return_prepare");
   return;
  }

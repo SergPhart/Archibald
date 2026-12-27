@@ -80,7 +80,7 @@ class Controller{
 
   if(this.phase.startsWith('return_')){
 
-   if(this.phase==='return_don'){const last=this.renderInfo?.phase==='return_don'&&this.renderInfo.drawn?this.renderInfo.frame:-1;const total=bag[DON].frames.length;if(last<total-1){const next=Math.min(total-1,last+1),limitT=(next+.95)/(bag[DON].fps*ArchiBagReturn.RETURN_RATE);this.phaseT=Math.min(this.phaseT,limitT);}}
+   // Do not throttle action time to one source frame per render. The finish guard still requires the final pose to be drawn.
    const b=this.bound(this.returnInfo.x,this.returnInfo.y)||this.lastCatBounds;if(!b)return;const opt={...b,run:false,refuse:false,legacyRise:dur(legacy.rise),...this.catOptions(k)};
 
    ArchiBagReturn.step(this.returnInfo,dt,{phase:this.phase,phaseT:this.phaseT,p,k,floor:b.floor,options:opt,removeDuration:dur(bag[REMOVE]),donDuration:dur(bag[DON]),setPhase:n=>this.stage(n),stepCat:(d,v)=>this.stepCat(k,d,v,opt),setVisible:v=>this.catVisible=v,setInside:v=>this.insideBag=v,finish:()=>{if(this.phase==='return_don'&&(!this.renderInfo||this.renderInfo.phase!=='return_don'||this.renderInfo.frame<bag[DON].frames.length-1))return;this.catInBag=true;this.insideBag=true;this.catVisible=false;this.released=false;this.returnCount++;this.changeActive('maria');this.returnIdle=.08;Object.assign(k,{x:p.x,y:b.floor,mode:'seated',queued:null,jumpStart:undefined,jumpEnd:undefined,edge:false});this.resetMaria();this.cue.clear(true);this.stage('play')}});this.setMaria(p);return;
