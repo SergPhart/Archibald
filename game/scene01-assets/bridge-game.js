@@ -1335,8 +1335,11 @@ function mapTrack(){
 function decode(src) {
   return new Promise((resolve,reject)=>{
     const image = new Image();
-    image.onload=()=>resolve(image);
-    image.onerror=reject;
+    let completed=false,timer=null;
+    const complete=(err)=>{if(completed)return;completed=true;if(timer)clearTimeout(timer);window.GameLoadProgress?.step();if(err)reject(err);else resolve(image)};
+    image.onload=()=>complete();
+    image.onerror=()=>complete(new Error('Не удалось загрузить ресурс: '+(String(src).startsWith('data:')?'встроенное изображение':String(src).slice(-180))));
+    if(window.GameLoadProgress)timer=setTimeout(()=>complete(new Error('Истекло время ожидания изображения')),120000);
     image.src=src;
   });
 }
@@ -2120,6 +2123,8 @@ function maryMetrics(){
 function track(actor){return sceneTrack(actor);}
 async function start() {
   try {
+    const gp=window.GameLoadProgress;
+    gp?.stage(1,'Декорации и движения Марии',Object.keys(ART_DATA).length+2*Object.keys(MARIA_DATA).length+Object.keys(MAP_DATA).length+Object.values(TIMING_SHEETS).reduce((n,p)=>n+p.length,0));
     images.bridge=await decode(ART_DATA.bridge);
     await Promise.all([
       ...Object.entries(ART_DATA).filter(([id])=>id!=='bridge').map(async ([id,src])=>images[id]=await decode(src)),
@@ -2128,16 +2133,22 @@ async function start() {
       ...Object.entries(MAP_DATA).map(async ([id,d])=>MAP_IMAGES[id]=await decode(d.src)),
       ...Object.entries(TIMING_SHEETS).map(async ([id,parts])=>TIMING_IMAGES[id]=await Promise.all(parts.map(p=>decode('data:image/webp;base64,'+p.data))))
     ]);
-    legacyMetrics('iw',guide);
-    legacyMetrics('tw',cast[3]);
-    maryMetrics();
-    prepareDaylight();
+    gp?.stage(2,'Подготовка движения и света',4);
+    legacyMetrics('iw',guide);gp?.step();
+    legacyMetrics('tw',cast[3]);gp?.step();
+    maryMetrics();gp?.step();
+    prepareDaylight();gp?.step();
+    gp?.stage(3,'Анимации экскурсии',Object.keys(PACKED_V8).length);
     await loadStableSprites();
+    gp?.stage(4,'Движения парочки',Object.keys(LOCAL_NEW_SHEETS).length);
     await loadLocalPairClips();
+    gp?.stage(5,'Персонажи в высоком качестве',Object.values(npcHQ).reduce((n,v)=>n+v.pages.length,0));
     await loadNPCQuality();
+    gp?.stage(6,'Арчи и рюкзак',Object.keys(window.scene05Cat||{}).length+Object.keys(window.scene05Backpack||{}).length+Object.keys(window.archiGenerated||{}).length+Object.keys(window.archiBagReturnManifest||{}).length+1);
     await archi.load(decode);
+    gp?.stage(7,'Первый кадр игры',1);
     loaded=true;
-    seek(0);
+    seek(0);gp?.step();
     $('loading').hidden=true;
     if(window.finishGameSplash)await window.finishGameSplash();
     playback(true);
@@ -2145,6 +2156,7 @@ async function start() {
     requestAnimationFrame(tick);
   } catch (error) {
     $('folder-status').textContent='Не удалось загрузить спрайты сцены.';
+    window.GameLoadProgress?.fail(error);
     console.error(error);
   }
 }
