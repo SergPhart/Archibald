@@ -22,3 +22,7 @@
 ## Ветка
 
 main — текущая игровая сборка для GitHub Pages. Предыдущий прототип сохранён в истории Git.
+
+## 2026-12-28 — 11 levels and optimized sprites
+
+The full campaign now includes the wine cellar and forgotten prison. Sprite atlases are WebP with preserved alpha, logical frame coordinates and original gameplay timings. The loading screen displays progress; Escape opens the 11-level menu.

@@ -486,7 +486,7 @@ function drawDungeon(dt){
 // its native artwork scale. Flanking bays repeat at the same scale, never stretched.
 function route(n){
  document.body.dataset.activeScene=String(n);
- try{history.replaceState(null,"","scene0"+n+"-audio.html?from="+(n===3?"trap":"fall"))}catch{}
+ try{history.replaceState(null,"","scene0"+n+".html?from="+(n===3?"trap":"fall"))}catch{}
  window.ArchibaldMenu?.refresh?.();
 }
 function beginFall(source, hatchX, camera){
