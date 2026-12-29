@@ -1,5 +1,5 @@
 (()=>{'use strict';
-function next(n){return n>=15?null:n>=2&&n<=4?5:n+1}
+function next(n){return n>=20?null:n>=2&&n<=4?5:n+1}
 function threshold(n,s){if(!s)return false;const x=s.p?.x??s.x??0,k=s.k?.x??0,world=s.constants?.WORLD??s.constants?.world??s.worldWidth??4344;
  switch(n){
  case 2:case 3:case 4:return s.scene==='dungeon'&&x>=world*.48;
@@ -13,6 +13,11 @@ function threshold(n,s){if(!s)return false;const x=s.p?.x??s.x??0,k=s.k?.x??0,wo
  case 12:return !!s.quiet&&x>=2000;
  case 13:return x>=2000||k>=2500;
  case 14:return x>=2200||k>=2700;
+ case 15:return !!s.gearCollected||x>=2400;
+ case 16:return !!s.floatFree&&x>=world*.55||!!s.solved;
+ case 17:return s.rings?.length>=2||!!s.solved;
+ case 18:return !!s.gearCollected&&x>=world*.55||!!s.solved;
+ case 19:return !!s.pipeOpen||!!s.solved;
  default:return false;
  }}
 function state(w,n){if(n>=2&&n<=4)return w.dungeonTest?.state();if(n===6){let d=w.scene06Debug;return d&&{...d.state,worldWidth:d.layout?.width??4344};}return w['scene'+String(n).padStart(2,'0')+'Test']?.state();}

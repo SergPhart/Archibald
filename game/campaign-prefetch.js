@@ -1,8 +1,8 @@
 (() => {
 'use strict';
-const CACHE='archibald-prefetch-pilot-20261229-v2', root=new URL('../',location.href);
+const CACHE='archibald-prefetch-campaign20-20261229-v3', root=new URL('../',location.href);
 const number=location.pathname.endsWith('/intro-audio.html')?1:Number(location.pathname.match(/scene(\d\d)-audio\.html$/)?.[1]);
-if(!number||number>=15||!('serviceWorker' in navigator)||!('caches' in window)||location.protocol==='file:')return;
+if(!number||number>=20||!('serviceWorker' in navigator)||!('caches' in window)||location.protocol==='file:')return;
 const disabled=new URLSearchParams(location.search).has('noprefetch');
 const stats={scene:number,next:CampaignProgress.next(number),total:0,done:0,failed:0,bytes:0,started:false,finished:false,active:0,frameP95:0};
 let cancelled=false, controller=new AbortController(), frames=[],prev=performance.now(),cache;
