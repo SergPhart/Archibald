@@ -97,7 +97,7 @@ function update(){
  updateMusic(s);
  if(!prior){prior=s;return}
  const dt=s.time-prior.time;
- if(dt<-.01||dt>.35){walkers.clear();stopSources('voice');nextDuck=s.time+4;prior=s;return}
+ if(dt<-.01||dt>.35){walkers.clear();stopSources('voice');nextDuck=(s.ambientTime??s.time)+4;prior=s;return}
  if(!s.playing||s.transitioning){if(s.transitioning){stopSources();for(const [a] of ambient){try{a.stop()}catch{}}ambient.length=0}prior=s;return}
  const selfie=s.tourist,oldSelfie=prior.tourist;
  if(selfie?.clip==='tp'&&oldSelfie?.clip==='tp'){
@@ -118,8 +118,8 @@ function update(){
  if(a.phase!==b.phase&&['release','return_remove','return_don','return_enter'].includes(a.phase))one('cloth',.115,m.x,s.camera,1,'bag');
  if(a.catInBag&&!b.catInBag)one('cloth',.08,m.x,s.camera,.92,'bag');
  // Ducks follow the originally authored flock coordinate. Only occasional quiet calls as the flock passes.
- const dx=680+(s.time*13)%1420;
- if(s.time>=nextDuck){nextDuck=s.time+7.5+Math.random()*5;const p=spatial(dx,s.camera);if(p.atten>.16){one('duck',.11,dx,s.camera,.93+Math.random()*.15,'duck');lastDuck=s.time}}
+ const duckTime=s.ambientTime??s.time,dx=(s.duckWorldX??(680+(duckTime*13)%1420))-.12*s.camera;
+ if(duckTime>=nextDuck){nextDuck=duckTime+7.5+Math.random()*5;const p=spatial(dx,s.camera);if(p.atten>.16){one('duck',.11,dx,s.camera,.93+Math.random()*.15,'duck');lastDuck=duckTime}}
  for(const it of active){const p=spatial(it.x,s.camera);it.pan.pan.setTargetAtTime(it.category==='voice'?p.pan*.65:p.pan,ac.currentTime,.08)}
  prior=s;
 }

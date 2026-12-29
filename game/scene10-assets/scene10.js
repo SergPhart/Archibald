@@ -5,7 +5,7 @@ cv.width=W*2;cv.height=H*2;g.setTransform(2,0,0,2,0,0);g.imageSmoothingEnabled=t
 const art={},cat={},bags={},clips={},special={};const motion=new MariaTerrainMotion.Controller(HEIGHT),bagCue=new ArchiBagReturn.Cue();
 const p={x:170,y:F,dir:1,mode:'idle',age:0,ground:true,vy:0},k={x:170,y:F,dir:1,mode:'seated',age:0,still:0};
 const barrels=[{id:0,x:420,y:F,r:57,v:0,angle:0,min:120,max:PLATE+20,travel:0},{id:1,x:3970,y:F,r:64,v:0,angle:0,min:3620,max:ROPE+15,travel:0},{id:2,x:3700,y:U,r:64,v:0,angle:0,min:DECK_R+66,max:SHAFT_L-68,travel:0}];
-const rubble=[{x:1910,w:95,y:F-38,h:38,asset:'rubble1'},{x:2590,w:128,y:F-59,h:59,asset:'rubble2'},{x:3180,w:82,y:F-34,h:34,asset:'rubble1'}];
+const rubble=[{x:1910,w:95,y:F-38,h:38,asset:'blockBeam'},{x:2590,w:128,y:F-59,h:59,asset:'blockTrough',channel:{l:39,r:88,depth:18}},{x:3180,w:82,y:F-34,h:34,asset:'blockSill'}];
 const shelves=[{id:'one',l:1220,r:1460,y:242},{id:'two',l:1040,r:1280,y:184},{id:'three',l:805,r:1100,y:126}];
 const bottleDefs=[{x:1372,y:242,w:22,h:49},{x:1150,y:184,w:19,h:43},{x:907,y:126,w:20,h:45,secret:true}];
 const s={ready:false,t:0,phase:'play',phaseT:0,active:'maria',cam:0,camY:WH-H,catInBag:true,catVisible:false,released:false,standAge:-1,returnCount:0,mounted:-1,gate:0,plateLatched:false,plateTime:0,ropeContact:false,ropeClimbed:false,ropeAge:0,ropeTravel:0,upperVisited:false,deckVisited:false,keyDropped:false,keyCollected:false,doorOpen:0,done:false,catSurface:'floor',catFloor:F,catHop:null,key:{x:930,y:126,vy:0,angle:0,rest:false},bottles:bottleDefs.map(x=>({...x,mode:'still',vx:0,vy:0,angle:0})),events:[],until:0,msg:''};
@@ -37,7 +37,7 @@ function surfaces(x){
  const list=[{y:F,kind:'lower'}];
  if(x<=SHAFT_L||x>=SHAFT_R)list.push({y:U,kind:'upper'});
  if(inRange(x,DECK_L,DECK_R))list.push({y:RAISED,kind:'deck'});
- for(const q of rubble)if(inRange(x,q.x,q.x+q.w))list.push({y:q.y,kind:'rubble'});
+ for(const q of rubble)if(inRange(x,q.x,q.x+q.w)){const c=q.channel;list.push({y:q.y+(c&&inRange(x-q.x,c.l,c.r)?c.depth:0),kind:'rubble'});}
  return list;
 }
 function groundAt(x,y){return surfaces(x).some(q=>Math.abs(q.y-y)<2.5)}
@@ -45,7 +45,7 @@ function nearestBarrel(){return barrels.find(b=>p.ground&&Math.abs(p.y-b.y)<3&&M
 function moveCollide(old,nx){nx=clamp(nx,42,WORLD-42);
  if(p.y>U+65&&s.gate<.98){if(old<GATE&&nx>GATE-26)nx=GATE-26;if(old>GATE&&nx<GATE+26)nx=GATE+26;}
  if(p.y< F-100&&p.y>RAISED+6&&p.y<U+80&&old>DECK_R&&nx<DECK_R+22)nx=DECK_R+22;
- for(const z of rubble){if(p.y>z.y+4&&p.y<=F+10){if(old<z.x&&nx>z.x-17)nx=z.x-17;if(old>z.x+z.w&&nx<z.x+z.w+17)nx=z.x+z.w+17}}
+ for(const z of rubble){if(p.y>z.y+4&&p.y<=F+10){if(old<z.x&&nx>z.x-17)nx=z.x-17;if(old>z.x+z.w&&nx<z.x+z.w+17)nx=z.x+z.w+17;const c=z.channel;if(c&&inRange(old-z.x,c.l,c.r)){nx=clamp(nx,z.x+c.l+1,z.x+c.r-1);}}}
  for(const b of barrels){if(Math.abs(p.y-b.y)<3&&s.mounted!==b.id){if(old<b.x&&nx>b.x-b.r-20)nx=b.x-b.r-20;if(old>b.x&&nx<b.x+b.r+20)nx=b.x+b.r+20}}
  return nx;
 }
@@ -107,7 +107,9 @@ function mariaStep(dt,d){
  const prevX=p.x,prevY=p.y,groundBefore=p.ground;
  const m=motion.drive(dt,{dir:d,run:run(),crouch:keys.has('c')||down(),jump:jump&&s.active==='maria',ground:p.ground,x:p.x,y:p.y,vy:p.vy,active:s.active==='maria'});p.dir=m.dir;
  if(m.launch&&p.ground){p.vy=-m.velocity;p.ground=false;state(p,'jump')}
- p.x=moveCollide(p.x,p.x+m.dx);
+ const nx=moveCollide(p.x,p.x+m.dx);
+ // Keep the takeoff foot on its actual support during anticipation; do not step into the wine channel or off a narrow ledge before launch.
+ if(!(p.ground&&!m.launch&&motion.jump?.stage==='lead'&&groundAt(p.x,p.y)&&!groundAt(nx,p.y)))p.x=nx;
  if(p.ground&&!groundAt(p.x,p.y)){p.ground=false;p.vy=0}
  if(!p.ground){p.vy+=motion.gravity()*dt;p.y+=p.vy*dt;
   if(p.vy>=0){const hits=surfaces(p.x).filter(q=>prevY<=q.y+1&&p.y>=q.y).sort((a,b)=>a.y-b.y);if(hits.length){p.y=hits[0].y;p.vy=0;p.ground=true;state(p,'idle');if(p.y===RAISED)s.deckVisited=true;if(!groundBefore)event('land',p.x,{wood:p.y!==F&&hits[0].kind!=='rubble'})}}
@@ -141,13 +143,18 @@ function startReturn(){bagCue.clear();motion.reset();state(p,'idle');const b=bag
 function updateReturn(dt){const b=bagBounds(),floor=s.returnInfo.y,opt={...catOptions(),run:false};ArchiBagReturn.step(s.returnInfo,dt,{phase:s.phase,phaseT:s.phaseT,p,k,floor,options:opt,removeDuration:bagDuration(BAG_REMOVE),donDuration:bagDuration(BAG_DON),setPhase:phase,stepCat:(d,dir)=>ArchiMotion.update(k,d,dir,opt),setVisible:v=>s.catVisible=v,setInside:v=>s.insideBag=v,finish:()=>{s.catInBag=true;s.insideBag=true;s.catVisible=false;s.released=false;s.returnCount++;s.active='maria';s.returnIdleUntil=s.t+.22;k.x=p.x;k.y=p.y;k.mode='seated';k.queued=null;k.jumpStart=undefined;k.jumpEnd=undefined;k.edge=false;motion.reset();state(p,'idle');bagCue.clear(true);phase('play');event('bag_done',p.x);say('Арчи снова в рюкзаке!',2)}})}
 function updateBagCue(dt){if(!s.released||s.catInBag||s.phase!=='play'){bagCue.clear(true);return}bagCue.update(dt,{eligible:canReturn(),dist:Math.abs(k.x-p.x),active:s.active,side:ArchiBagReturn.sideOf(p,k),canReact:s.active==='cat'||['seated','sit','stand','idle'].includes(k.mode)})}
 function catOptions(){let z=shelves.find(q=>q.id===s.catSurface),b=flatSegment(k.x,s.catFloor);let f=z?.y??s.catFloor;return {floor:f,min:z?z.l+12:b?.min??Math.max(45,k.x-4),max:z?z.r-13:b?.max??Math.min(WORLD-45,k.x+4),gate:-1000,gateClosed:false,run:run(),refuse:false,legacyRise:catDuration('rise'),onSniff:()=>say('Арчи принюхивается. В старых бутылках что-то спрятано.',2.6)}}
-function jumpCatTo(z,tx,dir,toFloor=s.catFloor){const q=s.catHop={from:{x:k.x,y:k.y},to:{x:tx,y:z?.y??toFloor},surface:z?.id??'floor',t:0,duration:z&&z.y<k.y?.72:.67,arc:z&&z.y<k.y?32:23,dir};k.mode='jump';k.age=0;k.jumpKind='jumpVertical';k.dir=dir;k.jumpDir=dir;k.queued=null;k.edge=false;event('cat_jump',k.x)}
+function jumpCatTo(z,tx,dir,toFloor=s.catFloor){const actualDx=tx-k.x;if(Math.abs(actualDx)>.01)dir=Math.sign(actualDx);else dir=dir||k.dir||1;const targetY=z?.y??toFloor,kind=k.dir===dir&&k.mode==='run'&&ArchiMotion.ready('jumpRun')?'jumpRun':k.dir===dir&&k.mode==='walk'&&ArchiMotion.ready('jumpWalk')?'jumpWalk':'jumpVertical';const q=s.catHop={from:{x:k.x,y:k.y},to:{x:tx,y:targetY},surface:z?.id??'floor',t:0,duration:Math.abs(targetY-k.y)>3?.80:.67,arc:kind==='jumpRun'?46:kind==='jumpWalk'?34:32,dir,kind};k.mode='jump';k.age=0;k.jumpKind=kind;k.jumpFrame=0;k.jumpPhase='anticipation';k.dir=dir;k.jumpDir=dir;k.queued=null;k.edge=false;event('cat_jump',k.x)}
 function catStep(dt,d){
- if(s.catHop){const q=s.catHop;q.t+=dt;const u=clamp(q.t/q.duration,0,1),v=clamp((u-.15)/.70,0,1),j=ArchiMotion.jumpSpec('jumpVertical');k.x=lerp(q.from.x,q.to.x,smooth(v));k.y=lerp(q.from.y,q.to.y,v)-Math.sin(Math.PI*v)*q.arc;k.jumpFrame=Math.round(u<.15?lerp(0,j.takeoff,u/.15):u<.85?lerp(j.takeoff,j.land,v):lerp(j.land,j.resume-1,(u-.85)/.15));if(u>=1){s.catSurface=q.surface;if(q.surface==='floor')s.catFloor=q.to.y;k.x=q.to.x;k.y=q.to.y;k.mode='stand';k.age=0;k.still=0;k.edge=false;s.catHop=null;event('cat_land',k.x)}return}
+ if(s.catHop){const q=s.catHop;q.t+=dt;const u=clamp(q.t/q.duration,0,1),j=ArchiMotion.jumpSpec(q.kind),pre=j.pre/j.end,air=j.air/j.end,land=1-pre-air,v=clamp((u-pre)/air,0,1);const apex=Math.min(q.from.y,q.to.y)-q.arc,ascent=Math.sqrt(q.from.y-apex),descent=Math.sqrt(q.to.y-apex),a=ascent/(ascent+descent);const dx=q.to.x-q.from.x,sign=Math.sign(dx),lead=j.moving?sign*Math.min(9,Math.abs(dx)*.09):0,settle=j.moving?sign*Math.min(6,Math.abs(dx)*.06):0;
+  // The head and paws rise first even when the target shelf is below the source. Both sides share real launch, air, contact and recovery poses.
+  if(u<pre){k.x=lerp(q.from.x,q.from.x+lead,u/pre);k.y=q.from.y;k.jumpPhase='anticipation';k.jumpFrame=Math.floor(lerp(0,j.takeoff,u/pre));}
+  else if(u<pre+air){k.x=lerp(q.from.x+lead,q.to.x-settle,v);k.y=v<=a?apex+(q.from.y-apex)*(1-v/a)**2:apex+(q.to.y-apex)*((v-a)/(1-a))**2;k.jumpPhase='air';k.jumpFrame=Math.floor(v<=a?lerp(j.takeoff,j.apex,v/a):lerp(j.apex,j.land,(v-a)/(1-a)));}
+  else{k.x=lerp(q.to.x-settle,q.to.x,clamp((u-pre-air)/land,0,1));k.y=q.to.y;k.jumpPhase='landing';k.jumpFrame=Math.floor(lerp(j.land,j.resume-1,clamp((u-pre-air)/land,0,1)));}
+  if(u>=1){s.catSurface=q.surface;if(q.surface==='floor')s.catFloor=q.to.y;k.x=q.to.x;k.y=q.to.y;k.mode=j.moving&&d===q.dir?(run()&&ArchiMotion.ready('run')?'run':'walk'):'stand';k.age=0;k.gaitTravel=0;k.still=0;k.edge=false;k.jumpPhase='complete';s.catHop=null;event('cat_land',k.x)}return}
  const opt=catOptions(); if(s.active==='cat'){
   if(sniff)ArchiMotion.request(k,'sniff');
   if(jump&&s.catSurface==='floor'&&s.catFloor===F&&Math.abs(k.y-F)<3&&d){const q=rubble.find(z=>d>0?k.x>=z.x-75&&k.x<z.x:k.x<=z.x+z.w+75&&k.x>z.x+z.w);if(q){jumpCatTo(null,d>0?q.x+q.w+28:q.x-28,d,F);s.catHop.arc=q.h+13;s.catHop.duration=.83;return}}
-  if(jump&&Math.abs(k.y-RAISED)<4&&s.catSurface==='floor'&&k.x>1100&&k.x<1540){const z=shelves[0];jumpCatTo(z,clamp(k.x-25,z.l+20,z.r-20),-1);return}
+  if(jump&&Math.abs(k.y-RAISED)<4&&s.catSurface==='floor'&&k.x>1100&&k.x<1540){const z=shelves[0],direction=d||k.dir||1;const tx=clamp(k.x+direction*25,z.l+20,z.r-20);jumpCatTo(z,tx,direction);return}
   if(jump&&s.catSurface!=='floor'){const i=shelves.findIndex(q=>q.id===s.catSurface),direction=d||k.dir;
    if(direction<0&&i<shelves.length-1&&k.x<shelves[i].l+105){const z=shelves[i+1];jumpCatTo(z,clamp(k.x-80,z.l+20,z.r-18),-1);return}
    if(direction>0&&i>0){const z=shelves[i-1];jumpCatTo(z,clamp(k.x+100,z.l+20,z.r-18),1);return}
@@ -216,7 +223,8 @@ function deckDraw(){
 function drawKey(){if(s.keyCollected)return;const q=s.key;g.save();g.translate(q.x,q.y-10);g.rotate(q.angle);g.drawImage(art.key,-13,-6,26,12);g.restore();glow(q.x,q.y-7,20,'#ffc34c7a',.4+.16*Math.sin(s.t*3))}
 function drawBottles(){for(const q of s.bottles){g.save();g.translate(q.x,q.y);g.rotate(q.angle);g.drawImage(art.bottle,-q.w/2,-q.h,q.w,q.h);g.restore();if(q.secret&&q.mode==='still')glow(q.x,q.y-20,28,'#f7bd4c8a',.5+.2*Math.sin(s.t*2.9))}}
 function doorDraw(){let y=U-241,w=142;g.fillStyle='#100b07';g.beginPath();g.moveTo(EXIT-w/2,y+50);g.quadraticCurveTo(EXIT,y-37,EXIT+w/2,y+50);g.lineTo(EXIT+w/2,U);g.lineTo(EXIT-w/2,U);g.closePath();g.fill();const du=s.doorOpen;g.drawImage(art.door,EXIT-w/2,y,w*(1-.88*du),241);if(!s.keyCollected&&du<.01)g.drawImage(art.lock,EXIT+34,U-115,14,24)}
-function foreground(){if(s.phase.startsWith('rope_'))return;let a=s.active==='cat'&&s.released?k:p;const tier=a.y>U+100?F:U;g.save();for(const x of (tier===F?[35,1180,2220,3630,5220]:[2170,3300,4220])){let dx=x-s.cam*.34,y=tier;g.save();g.globalAlpha=tier===F?1:lerp(.34,.98,clamp((Math.abs(dx-a.x)-75)/135,0,1));g.translate(dx,y+(tier===F?155:93));g.filter='brightness(.52) saturate(.78)';let w=tier===F?293:243,h=art.foreground.height*w/art.foreground.width;g.drawImage(art.foreground,-w/2,-h,w,h);g.restore()}g.restore()}
+function drawObstacle(q){const depth=41,front=16;g.save();g.fillStyle='rgba(12,7,5,.36)';g.beginPath();g.ellipse(q.x+q.w/2,F+front-2,q.w*.52,6,0,0,Math.PI*2);g.fill();g.drawImage(art[q.asset],q.x,q.y-depth,q.w,q.h+depth+front);if(q.channel){const frame=Math.floor(s.t*16)%32;g.drawImage(art.wineFlow,(frame%8)*256,Math.floor(frame/8)*380,256,380,q.x,q.y-depth,q.w,190);}g.restore();}
+function foreground(){if(s.phase.startsWith('rope_'))return;let a=s.active==='cat'&&s.released?k:p;if(a.y<=U+100)return;g.save();for(const x of [35,1180,2220,3630,5220]){let dx=x-s.cam*.34;g.save();g.translate(dx,F+155);g.filter='brightness(.52) saturate(.78)';let w=293,h=art.foreground.height*w/art.foreground.width;g.drawImage(art.foreground,-w/2,-h,w,h);g.restore()}g.restore()}
 function beamDraw(){g.save();for(const x of [BEAM_L+20,BEAM_R-20]){g.strokeStyle='#302016';g.lineWidth=7;g.beginPath();g.moveTo(x,75);g.lineTo(x,BEAM_Y+3);g.stroke();g.strokeStyle='#8c7653';g.lineWidth=2;g.setLineDash([6,5]);g.stroke();g.setLineDash([])}g.drawImage(art.ledge,0,0,art.ledge.width,45,BEAM_L,BEAM_Y,BEAM_R-BEAM_L,24);g.restore()}
 function camera(dt=1/60){let a=s.active==='cat'&&s.released&&!s.phase.startsWith('return_')?k:p,target=clamp(a.x-W*.43,0,WORLD-W),targetY=clamp(a.y-H*.72,0,WH-H);const f=1-Math.exp(-dt*8);s.cam=lerp(s.cam,target,f);s.camY=lerp(s.camY,targetY,f);}
 function render(terrainOnly=false){
@@ -225,7 +233,7 @@ function render(terrainOnly=false){
  for(let i=0;i<3;i++){let x=i*1774;if(x+1774>=s.cam-3&&x<=s.cam+W+3)g.drawImage(art[['west','central','east'][i]],x,0,1774,WH);}
  haunt.extinguish(g,s.cam);
  deckDraw();g.drawImage(art.plate,PLATE-75,F-17,150,22);if(s.plateLatched)glow(PLATE,F-4,38,'#f0d26c55',.5);
- gateDraw();for(const q of rubble)g.drawImage(art[q.asset],q.x,q.y,q.w,q.h);ropeDraw();doorDraw();beamDraw();drawBottles();drawKey();haunt.lighting(g,s.t,s.cam,s.camY);if(!terrainOnly)haunt.drawSleepers(g,s.t,s.cam);barrels.forEach(renderBarrel);if(!terrainOnly){g.save();g.filter=p.y>U+95&&!s.ghostSafe?'brightness(.83) saturate(.88)':'none';renderMaria();g.restore();haunt.drawPatrols(g,s.t,s.cam);}
+ gateDraw();for(const q of rubble)drawObstacle(q);ropeDraw();doorDraw();beamDraw();drawBottles();drawKey();haunt.lighting(g,s.t,s.cam,s.camY);if(!terrainOnly)haunt.drawSleepers(g,s.t,s.cam);barrels.forEach(renderBarrel);if(!terrainOnly){g.save();g.filter=p.y>U+95&&!s.ghostSafe?'brightness(.83) saturate(.88)':'none';renderMaria();g.restore();haunt.drawPatrols(g,s.t,s.cam);}
  g.drawImage(art.west,0,500,42,450,GATE+26,U+47,27,F-U-47);haunt.drawGateLamp(g,s.t);foreground();g.restore();if(s.phase==='ghost_hit'&&!terrainOnly){g.save();g.fillStyle='rgba(25,39,66,'+(.26+.28*s.phaseT/.72)+')';g.fillRect(0,0,W,H);g.fillStyle='#ffebc5';g.font='bold 30px Georgia';g.textAlign='center';g.fillText('Призрак поймал Марию',W/2,H*.43);g.restore();}
  // Distant suspended dust drifts on its own parallax plane, away from interaction silhouettes.
  for(let i=0;i<44;i++){let x=((i*203-s.cam*.24+s.t*(i%3+2))%(W+64)+W+64)%(W+64)-32,y=((i*67-s.camY*.18)%H+H)%H;g.fillStyle='rgba(224,195,152,'+(.10+.07*Math.sin(s.t+i))+')';g.fillRect(x,y,1.3,1.3)}
@@ -240,13 +248,13 @@ function tick(t){let dt=clamp((t-last)/1000,0,.045);last=t;if(!window.ArchibaldM
 function input(key,on){let x=String(key).toLowerCase();if(on){if(!keys.has(x)){if(x==='e')interact=true;if(x==='tab')swap=true;if(x===' '||x==='w'||x==='arrowup')jump=true;if(x===' ')space=true;if(x==='r')bagEdge=true;if(x==='q')sniff=true}keys.add(x)}else keys.delete(x)}
 addEventListener('keydown',e=>{let v=ArchibaldInput.key(e);if([' ','tab','arrowleft','arrowright','arrowup','arrowdown'].includes(v))e.preventDefault();input(v,true)});addEventListener('keyup',e=>input(ArchibaldInput.key(e),false));addEventListener('blur',()=>keys.clear());by('restart').onclick=()=>location.reload();
 async function initialize(){
- await Promise.all(Object.entries({west:'scene10-assets/west.webp',central:'scene10-assets/central.webp',east:'scene10-assets/east.webp',barrel:'scene10-assets/barrel.png',door:'scene10-assets/door.png',plate:'scene10-assets/plate.png',foreground:'scene10-assets/foreground-casks.png',ledge:'scene10-assets/ledge.png',rubble1:'scene10-assets/rubble1.png',rubble2:'scene10-assets/rubble2.png',key:'dungeon-assets/clean-gallery/key.png',lock:'dungeon-assets/clean-gallery/door-lock.png',bottle:'generated/props/green_bottle.png',grate:'generated/props/iron_portcullis.png'}).map(async([n,url])=>art[n]=await load(url)));
+ await Promise.all(Object.entries({west:'scene10-assets/west.webp',central:'scene10-assets/central.webp',east:'scene10-assets/east.webp',barrel:'scene10-assets/barrel.png',door:'scene10-assets/door.png',plate:'scene10-assets/plate.png',foreground:'scene10-assets/foreground-casks.png',ledge:'scene10-assets/ledge.png',blockBeam:'scene10-assets/block-beam.webp',blockTrough:'scene10-assets/block-trough.webp',blockSill:'scene10-assets/block-sill.webp',wineFlow:'scene10-assets/wine-trough-flow.webp',key:'dungeon-assets/clean-gallery/key.png',lock:'dungeon-assets/clean-gallery/door-lock.png',bottle:'generated/props/green_bottle.png',grate:'generated/props/iron_portcullis.png'}).map(async([n,url])=>art[n]=await load(url)));
  await Promise.all(Object.entries(window.scene05Cat).filter(([k])=>['rise','walk','seated','release','stand'].includes(k)).map(async([n,v])=>cat[n]={...v,im:await load('scene05-assets/'+v.file)}));
  await Promise.all(Object.entries(window.scene05Backpack||{}).map(async([n,v])=>{let m=v.meta||{};bags[n]={im:await load(v.path),frames:v.frames.map(f=>f.rect),fps:m.fps||12,anchor:m.anchor||{x:384,y:970},referenceHeight:m.reference_height||800}}));
  await Promise.all(Object.entries(window.wineSprites).map(async([n,v])=>clips[n]={...v,images:await Promise.all(v.pages.map(f=>load('scene10-assets/'+f)))}));
  await Promise.all(['pickup','opening_door_back'].map(async n=>{let v=window.dungeonGeneratedManifest[n],m=v.meta;special[n]={im:await load(v._assetPath),frames:v.frames,fps:m.fps,anchor:m.anchor,referenceHeight:m.reference_height}}));
  await Promise.all([ArchiMotion.load(load),MariaTerrainMotion.load(),ArchiBagReturn.load(load),EarlyArchi.load(load)]);await haunt.load(load);s.ready=true;saveCheckpoint();last=performance.now();render();requestAnimationFrame(tick);
 }
-window.scene10Test={state:()=>({...s,p:{...p},k:{...k},mariaMotion:motion.info(),barrels:barrels.map(x=>({...x})),shelves:shelves.map(x=>({...x})),bagReady:bagReady(),canReturn:canReturn(),loadedProps:Object.keys(art),loadedMotion:Object.keys(clips),haunt:{ready:haunt.ready(),lights:haunt.lower,sleepers:haunt.sleepers,patrols:haunt.patrols(s.t),safe:!!haunt.safeAt(p.x),checkpoint:s.checkpointX},constants:{W,H,WORLD,WH,U,F,RAISED,PLATE,GATE,ROPE,ROPE_END,SHAFT_L,SHAFT_R,DECK_R,BEAM_L,BEAM_R,EXIT}}),entryArt:()=>{const x=s.cam,y=s.camY;s.cam=0;s.camY=WH-H;render(true);const data=cv.toDataURL('image/webp',.94);s.cam=x;s.camY=y;render();return data;},key:input,step:(n=1)=>{for(let i=0;i<n;i++){update(1/60);camera(1/60);window.WineAudio?.sample?.();clearEdges()}render()}};
+window.scene10Test={state:()=>({...s,p:{...p},k:{...k},mariaMotion:motion.info(),barrels:barrels.map(x=>({...x})),shelves:shelves.map(x=>({...x})),obstacles:rubble.map(x=>({...x})),bagReady:bagReady(),canReturn:canReturn(),loadedProps:Object.keys(art),loadedMotion:Object.keys(clips),haunt:{ready:haunt.ready(),lights:haunt.lower,sleepers:haunt.sleepers,patrols:haunt.patrols(s.t),safe:!!haunt.safeAt(p.x),checkpoint:s.checkpointX},constants:{W,H,WORLD,WH,U,F,RAISED,PLATE,GATE,ROPE,ROPE_END,SHAFT_L,SHAFT_R,DECK_R,BEAM_L,BEAM_R,EXIT}}),entryArt:()=>{const x=s.cam,y=s.camY;s.cam=0;s.camY=WH-H;render(true);const data=cv.toDataURL('image/webp',.94);s.cam=x;s.camY=y;render();return data;},key:input,step:(n=1)=>{for(let i=0;i<n;i++){update(1/60);camera(1/60);window.WineAudio?.sample?.();clearEdges()}render()}};
 initialize().catch(e=>{by('hud').textContent='Ошибка загрузки: '+e.message;console.error(e)});
 })();

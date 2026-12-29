@@ -26,3 +26,7 @@ main — текущая игровая сборка для GitHub Pages. Пре�
 ## 2026-12-28 — 11 levels and optimized sprites
 
 The full campaign now includes the wine cellar and forgotten prison. Sprite atlases are WebP with preserved alpha, logical frame coordinates and original gameplay timings. The loading screen displays progress; Escape opens the 11-level menu.
+
+## 2026-12-29 – 15 levels
+
+Updated all campaign levels through the reading hall. The dining hall uses individually resized WebP animation frames with preserved logical dimensions, anchors and frame timing. Escape opens the 15-level menu.
