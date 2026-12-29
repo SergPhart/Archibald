@@ -41,3 +41,5 @@ Desktop campaign uses a persistent shell. Only the next scene is prepared, with 
 The campaign expands through the laundry, living armor hall, observatory, gallery of whispers, and chimney passages. Forgotten dungeon, enchanted library shelves and reading hall are rebuilt. Scene 16 includes the washerwoman, airborne soap bubbles, a one-way copper laundry chute with a playable basket, and a water-driven counterweight puzzle. Escape opens the 20-level selector. All new scene artwork and animation atlases use optimized WebP; shared sprites remain reused. The default persistent launcher and low-memory launcher support all 20 levels.
 
 Direct desktop level test: https://sergphart.github.io/Archibald/game/MEMORY.html?level=16
+
+Post-release sprite density audit: 422 frames across 21 animation atlases and 13 oversized static sprites were reduced to display-appropriate dimensions; logical frame dimensions, anchors, timing, alpha and gameplay remain unchanged. The updated prefetch list uses exact published Git blob sizes.

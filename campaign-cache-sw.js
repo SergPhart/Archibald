@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='archibald-prefetch-campaign20-20261229-v3';
+const CACHE='archibald-prefetch-campaign20-20261229-v4';
 self.addEventListener('install', e=>e.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', e=>e.waitUntil((async()=>{for(const k of await caches.keys())if((k.startsWith("archibald-prefetch-pilot-")||k.startsWith("archibald-prefetch-campaign"))&&k!==CACHE)await caches.delete(k);await self.clients.claim();})()));
 self.addEventListener('fetch',e=>{

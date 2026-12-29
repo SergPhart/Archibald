@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const CACHE='archibald-prefetch-campaign20-20261229-v3', root=new URL('../',location.href);
+const CACHE='archibald-prefetch-campaign20-20261229-v4', root=new URL('../',location.href);
 const number=location.pathname.endsWith('/intro-audio.html')?1:Number(location.pathname.match(/scene(\d\d)-audio\.html$/)?.[1]);
 if(!number||number>=20||!('serviceWorker' in navigator)||!('caches' in window)||location.protocol==='file:')return;
 const disabled=new URLSearchParams(location.search).has('noprefetch');
