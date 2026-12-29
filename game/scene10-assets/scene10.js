@@ -176,7 +176,7 @@ function updateCore(dt){s.t+=dt;s.phaseT+=dt;p.age+=dt;k.age+=dt;if(s.done)retur
  if(s.phase==='rope_regrab'){ropeRegrab();return}if(s.phase.startsWith('rope_')){updateRope(dt,movement());return}
  if(s.phase==='pickup'){const c=special.pickup;if(!s.keyCollected&&s.phaseT>=Math.min(12,c.frames.length-1)/c.fps){s.keyCollected=true;event('key_pickup',s.key.x)}if(s.phaseT>=c.frames.length/c.fps){motion.reset();state(p,'idle');phase('play');say('Ключ найден! Верни Арчи в рюкзак и возвращайся к двери.',4)}return}
  if(s.phase==='unlock'){const c=special.opening_door_back,d=c.frames.length/c.fps;if(s.phaseT>d-.5&&!s.lockClicked){s.lockClicked=true;event('lock',EXIT)}if(s.phaseT>=d){event('door',EXIT);phase('exit');s.exitStart=p.x;state(p,'walk')}return}
- if(s.phase==='exit'){s.doorOpen=clamp(s.phaseT/.62,0,1);p.x=lerp(s.exitStart,EXIT,smooth(clamp(s.phaseT/.8,0,1)));if(s.phaseT>1.55){s.done=true;event('win',EXIT);phase('complete');setTimeout(()=>location.href='scene11-audio.html?from=cellar',550)}return}
+ if(s.phase==='exit'){s.doorOpen=clamp(s.phaseT/.62,0,1);p.x=lerp(s.exitStart,EXIT,smooth(clamp(s.phaseT/.8,0,1)));if(s.phaseT>1.55){s.done=true;event('win',EXIT);phase('complete');setTimeout(()=>CampaignGo('scene11-audio.html?from=cellar'),550)}return}
  if(s.phase==='release'){if(s.phaseT>=catDuration('release')){s.released=true;s.catInBag=false;s.catVisible=true;s.active='cat';bagCue.clear(true);bagCue.inside=true;k.x=p.x+p.dir*(818-576)*SOURCE;k.dir=p.dir;k.y=p.y;k.mode='seated';k.age=0;k.seatNew=false;k.queued=null;k.edge=false;k.jumpStart=undefined;s.standAge=0;s.catSurface='floor';s.catFloor=p.y;phase('play');event('cat_release',k.x)}return}
  if(s.standAge>=0){s.standAge+=dt;if(s.standAge>=catDuration('stand')){s.standAge=-1;state(p,'idle')}}
  if(bagEdge&&canReturn()){event('bag_remove',p.x);startReturn();return}
@@ -244,7 +244,7 @@ function render(terrainOnly=false){
  by('hint').textContent=hint;by('hint').style.display=hint&&s.phase!=='exit'&&!s.done?'block':'none';
 }
 function clearEdges(){interact=swap=jump=bagEdge=sniff=space=false}
-function tick(t){let dt=clamp((t-last)/1000,0,.045);last=t;if(!window.ArchibaldMenu?.paused){update(dt);camera(dt);render();clearEdges()}else keys.clear();requestAnimationFrame(tick)}
+function tick(t){let dt=clamp((t-last)/1000,0,.045);last=t;if(!window.ArchibaldMenu?.paused){update(dt);camera(dt);render();clearEdges()}else keys.clear();CampaignFrame(tick)}
 function input(key,on){let x=String(key).toLowerCase();if(on){if(!keys.has(x)){if(x==='e')interact=true;if(x==='tab')swap=true;if(x===' '||x==='w'||x==='arrowup')jump=true;if(x===' ')space=true;if(x==='r')bagEdge=true;if(x==='q')sniff=true}keys.add(x)}else keys.delete(x)}
 addEventListener('keydown',e=>{let v=ArchibaldInput.key(e);if([' ','tab','arrowleft','arrowright','arrowup','arrowdown'].includes(v))e.preventDefault();input(v,true)});addEventListener('keyup',e=>input(ArchibaldInput.key(e),false));addEventListener('blur',()=>keys.clear());by('restart').onclick=()=>location.reload();
 async function initialize(){
@@ -253,7 +253,7 @@ async function initialize(){
  await Promise.all(Object.entries(window.scene05Backpack||{}).map(async([n,v])=>{let m=v.meta||{};bags[n]={im:await load(v.path),frames:v.frames.map(f=>f.rect),fps:m.fps||12,anchor:m.anchor||{x:384,y:970},referenceHeight:m.reference_height||800}}));
  await Promise.all(Object.entries(window.wineSprites).map(async([n,v])=>clips[n]={...v,images:await Promise.all(v.pages.map(f=>load('scene10-assets/'+f)))}));
  await Promise.all(['pickup','opening_door_back'].map(async n=>{let v=window.dungeonGeneratedManifest[n],m=v.meta;special[n]={im:await load(v._assetPath),frames:v.frames,fps:m.fps,anchor:m.anchor,referenceHeight:m.reference_height}}));
- await Promise.all([ArchiMotion.load(load),MariaTerrainMotion.load(),ArchiBagReturn.load(load),EarlyArchi.load(load)]);await haunt.load(load);s.ready=true;saveCheckpoint();last=performance.now();render();requestAnimationFrame(tick);
+ await Promise.all([ArchiMotion.load(load),MariaTerrainMotion.load(),ArchiBagReturn.load(load),EarlyArchi.load(load)]);await haunt.load(load);s.ready=true;saveCheckpoint();last=performance.now();if(CampaignMemory.isActive())render();CampaignFrame(tick);
 }
 window.scene10Test={state:()=>({...s,p:{...p},k:{...k},mariaMotion:motion.info(),barrels:barrels.map(x=>({...x})),shelves:shelves.map(x=>({...x})),obstacles:rubble.map(x=>({...x})),bagReady:bagReady(),canReturn:canReturn(),loadedProps:Object.keys(art),loadedMotion:Object.keys(clips),haunt:{ready:haunt.ready(),lights:haunt.lower,sleepers:haunt.sleepers,patrols:haunt.patrols(s.t),safe:!!haunt.safeAt(p.x),checkpoint:s.checkpointX},constants:{W,H,WORLD,WH,U,F,RAISED,PLATE,GATE,ROPE,ROPE_END,SHAFT_L,SHAFT_R,DECK_R,BEAM_L,BEAM_R,EXIT}}),entryArt:()=>{const x=s.cam,y=s.camY;s.cam=0;s.camY=WH-H;render(true);const data=cv.toDataURL('image/webp',.94);s.cam=x;s.camY=y;render();return data;},key:input,step:(n=1)=>{for(let i=0;i<n;i++){update(1/60);camera(1/60);window.WineAudio?.sample?.();clearEdges()}render()}};
 initialize().catch(e=>{by('hud').textContent='Ошибка загрузки: '+e.message;console.error(e)});

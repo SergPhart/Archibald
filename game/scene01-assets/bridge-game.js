@@ -1200,7 +1200,7 @@ function drawNearScenery(camera,clock) {
 const $ = id => document.getElementById(id);
 const view = $('stage');
 const painter = view.getContext('2d',{alpha:false});
-const stage = {width:2172,view:1287,height:724,floor:483,gate:1932,jamb:2018,mariaAt:10.4,unit:145,speech:4.7};
+const stage = {width:2172,view:1287,height:724,floor:483,gate:1932,jamb:2018,mariaAt:6.0,unit:145,speech:4.7};
 let followTour=true;
 function resizeBacking(){
  const scale=Math.max(1,Math.min(2,Math.min(innerWidth/stage.view,innerHeight/stage.height)*(devicePixelRatio||1)));
@@ -1253,7 +1253,7 @@ let camera = 0, ambientTime = 0;
 
 const gatheredAt = () => 35;
 const guideAtGate = () => guide.gate;
-const tourFinished = () => time>=Math.max(...cast.map(a=>a.gate+.55));
+const tourFinished = () => time>=guide.gate+.55 && cast.some(a=>a!==guide && time>=a.gate+.55);
 let transitioning=false;
 const endTime = () => 60;
 const exitDelay = () => 0;
@@ -1626,12 +1626,12 @@ function tick(timestamp) {
     maria.events.length=0;
     if(!transitioning&&tourFinished()&&maria.x*stage.unit>=1975&&maria.y<.15){
       transitioning=true;playback(false);maria.keys.clear();
-      setTimeout(()=>location.assign(location.pathname.endsWith('-audio.html')?'scene02-audio.html':'scene02.html'),350);
+      setTimeout(()=>CampaignGo(location.pathname.endsWith('-audio.html')?'scene02-audio.html':'scene02.html'),350);
     }
   }
   camera+=(cameraTarget()-camera)*(1-Math.exp(-dt*5.5));
   draw();
-  requestAnimationFrame(tick);
+  CampaignFrame(tick);
 }
 
 function keyDown(code) {
@@ -2131,7 +2131,7 @@ async function start() {
     playback(true);
     window.BridgeArchiPrefetch?.start();
     window.bridgePreview=Object.freeze({seek,play:()=>playback(true), quality:()=>({loaded:Object.keys(npcHQImages),seen:[...hqSeen],frames:Object.values(npcHQ).reduce((n,v)=>n+v.frames.length,0)}), gait:()=>({legacy:Object.fromEntries(checks),fresh:Object.fromEntries([...live].map(([k,v])=>[k,v.profile]))}), status:()=>({time,ambientTime,duckWorldX:duckWorldX(ambientTime),playing,tourFinished:tourFinished(),transitioning,archi:bridgeArchiState,prefetch:window.BridgeArchiPrefetch?.status(),maria:{x:maria.x*stage.unit,y:maria.y*stage.unit,state:maria.state,key:maria.key,frame:maria.fr,visible:mariaVisible},cue:activeCue,inga:track(guide),tourist:track(cast[3]),grandpa:track(grandpa),umbrella:track(umbrella),student:track(student),pair:track(pair),grandTarget,camera,ruler:rulerStatus(),loadedMapClips:Object.keys(MAP_IMAGES),loadedClips:Object.keys(TIMING_IMAGES), localClips:[...live.keys()]})});
-    requestAnimationFrame(tick);
+    CampaignFrame(tick);
   } catch (error) {
     $('folder-status').textContent='Не удалось загрузить спрайты сцены.';
     window.GameLoadProgress?.fail(error);
@@ -2139,4 +2139,3 @@ async function start() {
   }
 }
 start();
-

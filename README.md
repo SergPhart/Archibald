@@ -30,3 +30,7 @@ The full campaign now includes the wine cellar and forgotten prison. Sprite atla
 ## 2026-12-29 – 15 levels
 
 Updated all campaign levels through the reading hall. The dining hall uses individually resized WebP animation frames with preserved logical dimensions, anchors and frame timing. Escape opens the 15-level menu.
+
+## Campaign background preparation
+
+Desktop campaign uses a persistent shell. Only the next scene is prepared, with gameplay and audio paused, and later stages use progression milestones. The bridge opens after Inga and one more visitor, Maria appears at 6 s. Castle gallery loads separately from its embedded shaft/dungeon. Low-memory devices use a bounded browser cache; ?ram=0 forces this fallback. Update the campaign cache version whenever shipping a new build.

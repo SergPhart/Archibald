@@ -56,7 +56,7 @@ function fallLoopPose(){
  // The bridge loads 14 standard motion atlases, not the side-to-front turn used after pull-up.
  // Pre-decode it before the room becomes playable so the terminal phase cannot disappear.
  try{const turn=await load("../maria/turn_idle.png");await turn.decode();MariaBridgeMotion.originals.turn_idle=turn;}catch(e){errors.push("pull-up turn atlas: "+e.message);} if(clips.grab_pullup_R_v3_fast){clips.grab_pullup_R=clips.grab_pullup_R_v3_fast;}else{await getGenerated("grab_pullup_R_v2_runtime");if(clips.grab_pullup_R_v2_runtime)clips.grab_pullup_R=clips.grab_pullup_R_v2_runtime;} if(clips.stairs_down_L_natural_v2)clips.stairs_down_L=clips.stairs_down_L_natural_v2;if(clips.stairs_down_R_natural_v2)clips.stairs_down_R=clips.stairs_down_R_natural_v2;if(clips.stairs_up_R_natural_v2)clips.stairs_R=clips.stairs_up_R_natural_v2;buildWorld();
- ready=true; if(active){last=performance.now();if(scene==="fall")drawFall(0);else drawDungeon(0);requestAnimationFrame(frame)};
+ ready=true; if(active){last=performance.now();if(scene==="fall")drawFall(0);else drawDungeon(0);CampaignFrame(frame)};
 }
 function shadow(x,y,scale=1){g.save();g.translate(x,y);g.scale(scale,scale);g.fillStyle="#0007";g.beginPath();g.ellipse(0,2,27,6,0,0,Math.PI*2);g.fill();g.restore()}
 const cinematicBodyEnvelopes={
@@ -241,7 +241,7 @@ function catchLedge(prev){
 function phase(name,dt,duration,next){setState(name);if(p.age>=duration){setState(next);return true}return false}
 function dungeonStep(dt){
  p.age+=dt;
- if(p.done){if(campaign&&p.age>.9)location.href="scene05-audio.html?from=dungeon";return;}
+ if(p.done){if(campaign&&p.age>.9)CampaignGo("scene05-audio.html?from=dungeon");return;}
  if(p.state==="recovery"){let r=recoveryPlan();if(p.age>=r.ld+r.hd+r.rd-r.resume)setState("idle");return}
  archi.update(dt,{dir:MariaTerrainMotion.axis(keys),run:run(),jump:jumpEdge,r:catREdge,tab:catTabEdge,paw:interaction,sniff:catSniffEdge});
  if(archi.lockMaria||!archi.mariaActive){if(p.ground)setState("idle");return;}
@@ -490,7 +490,7 @@ function route(n){
  window.ArchibaldMenu?.refresh?.();
 }
 function beginFall(source, hatchX, camera){
- if(!ready)return false;
+ if(!ready){window.startDungeonPreload();const status=document.querySelector("#status");if(status)status.textContent="Подготовка подземелья…";return false;}
  snapshot=document.createElement("canvas");snapshot.width=W*2;snapshot.height=H*2;
  snapshot.getContext("2d").drawImage(source,0,0,snapshot.width,snapshot.height);
  shaftOrigin=hatchX-290;topSceneCam=camera;
@@ -498,7 +498,7 @@ function beginFall(source, hatchX, camera){
  drawFall(0);
  document.querySelector("#dungeon-stage").hidden=false;
  for(const el of document.querySelectorAll("body> #wrap,body>.hud,body>#status,body>#loading"))el.style.display="none";
- route(3);requestAnimationFrame(frame);return true;
+ route(3);CampaignFrame(frame);return true;
 }
 window.dungeonBegin=beginFall;
 // One deterministic, child-friendly straw burst starts on the actual landing contact.
@@ -572,9 +572,9 @@ function drawFall(dt){
   p.x=220;p.y=floor;p.state="recovery";p.age=0;camX=0;camY=0;motion.reset();route(4);drawDungeon(0);
  }
 }
-function frame(now){if(!active)return;let dt=clamp((now-last)/1000,0,.045);last=now;if(fallTestManual){requestAnimationFrame(frame);return;}sim+=dt;if(scene==="fall")drawFall(dt);else {dungeonStep(dt);drawDungeon(dt)}interaction=false;jumpEdge=false;catREdge=false;catTabEdge=false;catSniffEdge=false;requestAnimationFrame(frame)}
+function frame(now){if(!active)return;let dt=clamp((now-last)/1000,0,.045);last=now;if(fallTestManual){CampaignFrame(frame);return;}sim+=dt;if(scene==="fall")drawFall(dt);else {dungeonStep(dt);drawDungeon(dt)}interaction=false;jumpEdge=false;catREdge=false;catTabEdge=false;catSniffEdge=false;CampaignFrame(frame)}
 window.dungeonTest={manualFall:(on)=>{fallTestManual=!!on},advanceFall:(delta)=>{if(scene==="fall"){const dt=Math.max(0,Number(delta)||0);sim+=dt;drawFall(dt)}return fallVisual},state:()=>({...p,archi:archi.info(),catBounds:catMoveOptions(archi.k),crateX,crateW,crateMin,crateMax,crateStart,crateTop,ledgeTargets:ledgeTargets(),ledgeVisual:(p.ledge&&(p.state==="grab"||p.state==="pullup"))?ledgeRoot(p.ledge.anim,p.ledge,true):null,deckY:deckTop,stairPose:p.state==="stairs"?stairPose():null,wallL,wallR,rockL,rockR,rockTop,rockRadius,platL,platR,platY,keyX,doorX,edge,generated:[...generated],clipInfo:Object.fromEntries([...generated].map(k=>[k,{fps:clips[k].fps,frames:clips[k].frames.length,anchor:clips[k].anchor,scale:clips[k].scale,phases:clips[k].phases,rootOffsets:clips[k].rootOffsets?.length||0,pages:clips[k].pages?.length||0}])),errors,ready,scene,active,camX,camY,fallTime,fallVisual,recoveryImpactAge,roomScale,galleryScale,galleryX,galleryY,worldWidth:gx(galleryExtent),portalOffset:portalShift(camX),firstPortalOffset:firstPortalShift(camX),stairTreads,stairEnd,motion:motion.info(),standingHeight:145,cinematicBodyScale:cinematicBodyEnvelopes,breachClearance:floor-(roomY+540),resumeLanding}),key:(k,v)=>{k=k.toLowerCase();if(v){keys.add(k);if(k===" "||k==="w"||k==="arrowup")jumpEdge=true;if(k==="e")interaction=true;if(k==="r")catREdge=true;if(k==="tab")catTabEdge=true;if(k==="q")catSniffEdge=true;}else keys.delete(k)},step:(n=1)=>{for(let i=0;i<n;i++){sim+=1/60;dungeonStep(1/60);jumpEdge=false;interaction=false;catREdge=false;catTabEdge=false;catSniffEdge=false;}drawDungeon(1/60)}};
-initialize().catch(e=>{by("hud").textContent="Ошибка загрузки: "+e.message;console.error(e)});
+let prepPromise=null;window.startDungeonPreload=()=>prepPromise||(prepPromise=(window.__backgroundDungeonLoading=embedded,initialize()).finally(()=>window.__backgroundDungeonLoading=false).catch(e=>{by("hud").textContent="Ошибка загрузки: "+e.message;console.error(e);prepPromise=null;}));if(!embedded)window.startDungeonPreload();
 })();
 
 

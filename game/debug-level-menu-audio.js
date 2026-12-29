@@ -42,7 +42,7 @@ function build(){
  overlay=document.createElement('div');overlay.id='ac-debug-menu';overlay.hidden=true;overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Меню отладки');
  const card=document.createElement('section');card.className='ac-menu-card';card.innerHTML='<h2>Archibald’s Castle</h2><p>Меню отладки · выбрать любую сцену без прохождения предыдущих.</p><div class="ac-menu-grid"></div><div class="ac-menu-actions"><button type="button" data-resume>Продолжить · Esc</button><button type="button" data-restart>Начать сцену заново</button><a href="intro-audio.html">В начало игры</a></div>';
  const grid=card.querySelector('.ac-menu-grid');names.forEach((name,index)=>{let a=document.createElement('a');a.textContent=String(index+1).padStart(2,'0')+' · '+name;a.href=url(index+1);if(index+1===current())a.setAttribute('aria-current','page');grid.append(a)});
- overlay.append(card);card.querySelector('[data-resume]').onclick=close;card.querySelector('[data-restart]').onclick=()=>current()?location.assign(url(current())):location.reload();
+ card.addEventListener("click",e=>{const a=e.target.closest("a[href]");if(a&&window.CampaignMemory?.embedded){e.preventDefault();CampaignGo(a.href);}});overlay.append(card);card.querySelector('[data-resume]').onclick=close;card.querySelector('[data-restart]').onclick=()=>current()?CampaignGo(url(current())):location.reload();
  button=document.createElement('button');button.id='ac-debug-toggle';button.type='button';button.textContent='Esc · Меню';button.onclick=open;document.body.append(button,overlay);
 }
 function open(){
