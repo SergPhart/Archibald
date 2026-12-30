@@ -43,3 +43,7 @@ The campaign expands through the laundry, living armor hall, observatory, galler
 Direct desktop level test: https://sergphart.github.io/Archibald/game/MEMORY.html?level=16
 
 Post-release sprite density audit: 422 frames across 21 animation atlases and 13 oversized static sprites were reduced to display-appropriate dimensions; logical frame dimensions, anchors, timing, alpha and gameplay remain unchanged. The updated prefetch list uses exact published Git blob sizes.
+
+## 2026-12-30 - 22 levels
+
+Two shared-asset minecart bonus routes, each about three minutes. Hold Down to avoid beams, signs, and stalactites; a hit restarts the ride. Select levels 21 and 22 in the Escape menu.

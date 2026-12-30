@@ -1,8 +1,8 @@
 (() => {
 'use strict';
-const CACHE='archibald-prefetch-campaign20-20261229-v4', root=new URL('../',location.href);
+const CACHE='archibald-prefetch-campaign22-20261230-v1', root=new URL('../',location.href);
 const number=location.pathname.endsWith('/intro-audio.html')?1:Number(location.pathname.match(/scene(\d\d)-audio\.html$/)?.[1]);
-if(!number||number>=20||!('serviceWorker' in navigator)||!('caches' in window)||location.protocol==='file:')return;
+if(!number||number>=22||!('serviceWorker' in navigator)||!('caches' in window)||location.protocol==='file:')return;
 const disabled=new URLSearchParams(location.search).has('noprefetch');
 const stats={scene:number,next:CampaignProgress.next(number),total:0,done:0,failed:0,bytes:0,started:false,finished:false,active:0,frameP95:0};
 let cancelled=false, controller=new AbortController(), frames=[],prev=performance.now(),cache;
@@ -21,7 +21,7 @@ async function main(){
  // Start only after gameplay is visible; bridge tour has about a minute.
  if(number===1)await sleep(8500);else while(!cancelled&&!CampaignProgress.reached(window,number))await sleep(500);
  if(cancelled)return;
- await navigator.serviceWorker.register(new URL('campaign-cache-sw.js',root),{scope:root.pathname});
+ await navigator.serviceWorker.register(new URL('campaign-cache-sw.js',root),{scope:root.pathname,updateViaCache:'none'});
  await navigator.serviceWorker.ready;
  cache=await caches.open(CACHE);
  const data=await fetch(new URL('game/campaign-prefetch-manifest.json',root),{cache:'no-store'}).then(r=>r.json());

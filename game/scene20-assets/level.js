@@ -1,6 +1,6 @@
 (() => {
 "use strict";
-const W=1287,H=724,F=650,WORLD=2172,EXIT=2090,NEXT='LEVELS.html',FIRE1=308,FIRE2=1088,BASIN=1720,HANDLE=1755;
+const W=1287,H=724,F=650,WORLD=2172,EXIT=2090,NEXT='scene21-audio.html',FIRE1=308,FIRE2=1088,BASIN=1720,HANDLE=1755;
 const PLAT=[{id:'bucket',l:1560,r:1635,y:538},{id:'basin',l:1636,r:1855,y:446},{id:'pipe',l:1695,r:1740,y:389},{id:'shelf',l:1637,r:1780,y:302}];
 const FILES={hall:'hall.webp',girlIdle:'girl-idle.webp',girlShock:'girl-shock.webp',girlWhite:'girl-white.webp',girlRun:'girl-run.webp',sootIdle:'soot-idle.webp',sootWalk:'soot-walk.webp',sootCrouch:'soot-crouch.webp',enterA:'enter-a.webp',enterB:'enter-b.webp',emergeA:'emerge-a.webp',emergeB:'emerge-b.webp',washA:'wash-a.webp',washB:'wash-b.webp',washC:'wash-c.webp',tap:'valve.webp'};
 const cv=document.querySelector('#cv'),g=cv.getContext('2d'),by=id=>document.getElementById(id),keys=new Set();
